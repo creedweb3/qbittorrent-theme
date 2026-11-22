@@ -23,7 +23,7 @@ Black and white everywhere, color only where something is happening.
 Open **PowerShell** and paste:
 
 ```powershell
-irm https://raw.githubusercontent.com/creedweb3/qbittorrent-theme/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/creedweb3/qbittorrent-theme/v1.0.0/install.ps1 | iex
 ```
 
 That's it. The installer:
@@ -43,7 +43,7 @@ Start qBittorrent and you're done.
 <summary><b>Prefer to read the script first?</b></summary>
 
 ```powershell
-irm https://raw.githubusercontent.com/creedweb3/qbittorrent-theme/main/install.ps1 -OutFile install.ps1
+irm https://raw.githubusercontent.com/creedweb3/qbittorrent-theme/v1.0.0/install.ps1 -OutFile install.ps1
 notepad install.ps1
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```

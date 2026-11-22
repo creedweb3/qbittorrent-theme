@@ -1,7 +1,7 @@
 # Rice Mono theme for qBittorrent - installer for Windows.
 #
 # Run in PowerShell:
-#   irm https://raw.githubusercontent.com/creedweb3/qbittorrent-theme/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/creedweb3/qbittorrent-theme/v1.0.0/install.ps1 | iex
 #
 # What it does:
 #   1. Waits until qBittorrent is fully closed (tray icon > Exit), because qBittorrent
@@ -21,7 +21,7 @@
     [Net.ServicePointManager]::SecurityProtocol = $OldProtocol -bor [Net.SecurityProtocolType]::Tls12
 
     $Repo      = 'creedweb3/qbittorrent-theme'
-    $Branch    = 'main'
+    $Release   = 'v1.0.0'   # pinned: users always get exactly this release
     $ConfigDir = Join-Path $env:APPDATA 'qBittorrent'
     $ThemesDir = Join-Path $ConfigDir 'themes'
     $ThemeDir  = Join-Path $ThemesDir 'rice'
@@ -66,7 +66,7 @@
     New-Item -ItemType Directory -Path $work | Out-Null
     try {
         $zip = Join-Path $work 'theme.zip'
-        Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$Repo/archive/refs/heads/$Branch.zip" -OutFile $zip
+        Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$Repo/archive/refs/tags/$Release.zip" -OutFile $zip
         Expand-Archive -LiteralPath $zip -DestinationPath $work
         $source = Get-ChildItem -LiteralPath $work -Directory |
             Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'theme\config.json') } |
