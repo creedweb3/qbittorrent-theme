@@ -23,7 +23,7 @@ Black and white everywhere, color only where something is happening.
 Open **PowerShell** and paste:
 
 ```powershell
-irm https://raw.githubusercontent.com/creedweb3/qbittorrent-theme/v1.0.0/install.ps1 | iex
+irm https://raw.githubusercontent.com/creedweb3/qbittorrent-theme/v1.1.0/install.ps1 | iex
 ```
 
 That's it. The installer:
@@ -31,6 +31,7 @@ That's it. The installer:
 1. downloads the theme into `%APPDATA%\qBittorrent\themes\rice`
 2. backs up your `qBittorrent.ini`, then switches the custom theme on
 3. asks you to exit qBittorrent first if it's running (tray icon → **Exit**), because qBittorrent rewrites its settings when it closes
+4. asks whether to also apply the [fast-download settings](#fast-download-settings-optional) (off unless you answer **y**)
 
 Start qBittorrent and you're done.
 
@@ -43,7 +44,7 @@ Start qBittorrent and you're done.
 <summary><b>Prefer to read the script first?</b></summary>
 
 ```powershell
-irm https://raw.githubusercontent.com/creedweb3/qbittorrent-theme/v1.0.0/install.ps1 -OutFile install.ps1
+irm https://raw.githubusercontent.com/creedweb3/qbittorrent-theme/v1.1.0/install.ps1 -OutFile install.ps1
 notepad install.ps1
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
@@ -103,6 +104,25 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 | Downloading | ![#7FCB8A](https://placehold.co/14x14/7FCB8A/7FCB8A.png) `#7FCB8A` |
 | Waiting | ![#E5C04B](https://placehold.co/14x14/E5C04B/E5C04B.png) `#E5C04B` |
 | Error | ![#E5534B](https://placehold.co/14x14/E5534B/E5534B.png) `#E5534B` |
+
+## Fast-download settings (optional)
+
+The installer offers these at the end. They are for getting downloads done as fast as possible
+when you **don't seed**. Leave them off if you use private trackers, which expect you to keep seeding.
+
+| Setting | Value | Why |
+|---|---|---|
+| Share ratio limit | **0**, then **Stop torrent** | a torrent stops the moment it finishes downloading |
+| Download / upload speed | unlimited | uploading while you download makes peers send to you faster |
+| Connections, upload slots | unlimited | |
+| Torrent queue | off | every torrent runs at once |
+| Extra trackers | [trackers_best](https://github.com/ngosang/trackerslist) list, added to every torrent | magnets full of dead trackers still find peers; qBittorrent downloads the list itself, so it stays current |
+| New connections per second | 100 (default 30) | reaches full speed sooner |
+| Announce to all trackers and tiers | on | more peers |
+| UPnP / NAT-PMP | on | qBittorrent opens its port on your router, so peers can connect to you |
+
+Change any of them later in **Tools → Options** (the ratio limit is under **BitTorrent → Seeding Limits**).
+Your previous settings are in the `qBittorrent.ini.backup-<date>` file next to `qBittorrent.ini`.
 
 ## Tips
 

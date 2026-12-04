@@ -1,7 +1,7 @@
 # Rice Mono theme for qBittorrent - installer for Windows.
 #
 # Run in PowerShell:
-#   irm https://raw.githubusercontent.com/creedweb3/qbittorrent-theme/v1.0.0/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/creedweb3/qbittorrent-theme/v1.1.0/install.ps1 | iex
 #
 # What it does:
 #   1. Waits until qBittorrent is fully closed (tray icon > Exit), because qBittorrent
@@ -9,6 +9,9 @@
 #   2. Downloads this repository's theme folder from GitHub.
 #   3. Copies it to %APPDATA%\qBittorrent\themes\rice (an existing copy is kept as a backup).
 #   4. Backs up qBittorrent.ini and switches the custom UI theme on.
+#   5. Only if you answer yes: the fast-download settings (no speed, connection or queue
+#      limits, extra public trackers, and torrents stop as soon as they finish, so they
+#      don't seed). The README lists every one.
 # Only the default settings location (%APPDATA%\qBittorrent) is supported.
 #
 # Everything runs inside a script block so no variables, functions or preferences
@@ -21,7 +24,7 @@
     [Net.ServicePointManager]::SecurityProtocol = $OldProtocol -bor [Net.SecurityProtocolType]::Tls12
 
     $Repo      = 'creedweb3/qbittorrent-theme'
-    $Release   = 'v1.0.0'   # pinned: users always get exactly this release
+    $Release   = 'v1.1.0'   # pinned: users always get exactly this release
     $ConfigDir = Join-Path $env:APPDATA 'qBittorrent'
     $ThemesDir = Join-Path $ConfigDir 'themes'
     $ThemeDir  = Join-Path $ThemesDir 'rice'
@@ -29,7 +32,49 @@
     $Stamp     = Get-Date -Format 'yyyyMMdd-HHmmss'
     $Utf8      = New-Object Text.UTF8Encoding($false, $true)   # no BOM, and fail on bytes that are not valid UTF-8
 
+    # The optional fast-download settings, as [section] -> key = value in qBittorrent.ini.
+    $SpeedSettings = [ordered]@{
+        'BitTorrent' = [ordered]@{
+            # stop the moment a download finishes: share ratio limit 0, then Stop (not Remove)
+            'Session\GlobalMaxRatio'                  = '0'
+            'Session\ShareLimitAction'                = 'Stop'
+            # no limits: speed (0 = unlimited), connections and upload slots (-1), no queue
+            'Session\GlobalDLSpeedLimit'              = '0'
+            'Session\GlobalUPSpeedLimit'              = '0'
+            'Session\UseAlternativeGlobalSpeedLimit'  = 'false'
+            'Session\BandwidthSchedulerEnabled'       = 'false'
+            'Session\MaxConnections'                  = '-1'
+            'Session\MaxConnectionsPerTorrent'        = '-1'
+            'Session\MaxUploads'                      = '-1'
+            'Session\MaxUploadsPerTorrent'            = '-1'
+            'Session\QueueingSystemEnabled'           = 'false'
+            'Session\uTPRateLimited'                  = 'false'
+            'Session\Preallocation'                   = 'false'
+            # more peers, sooner: a maintained list of working public trackers added to every
+            # torrent (qBittorrent downloads it itself), faster connecting, every tracker announced to
+            'Session\AddTrackersFromURLEnabled'       = 'true'
+            'Session\AdditionalTrackersURL'           = 'https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt'
+            'Session\ConnectionSpeed'                 = '100'
+            'Session\AnnounceToAllTrackers'           = 'true'
+            'Session\AnnounceToAllTiers'              = 'true'
+        }
+        'Network' = [ordered]@{
+            # UPnP / NAT-PMP, so qBittorrent can open its port on the router
+            'PortForwardingEnabled'                   = 'true'
+        }
+    }
+
     function Write-Step($Text) { Write-Host "==> $Text" -ForegroundColor Cyan }
+
+    function Read-SpeedChoice {
+        Write-Host ''
+        Write-Host 'Also apply the fast-download settings?' -ForegroundColor Cyan
+        Write-Host '  - no speed, connection or queue limits'
+        Write-Host '  - a list of working public trackers added to every torrent, for more peers'
+        Write-Host '  - torrents STOP as soon as they finish downloading, so they do not seed'
+        Write-Host 'Say no if you use private trackers: they expect you to keep seeding.' -ForegroundColor DarkGray
+        return ((Read-Host 'Apply them? [y/N]') -match '^[yY]')
+    }
 
     function Wait-QbittorrentClosed {
         while (Get-Process -Name qbittorrent -ErrorAction SilentlyContinue) {
@@ -59,6 +104,7 @@
 
     # 1. qBittorrent must be closed before files or settings change
     $canEnable = Wait-QbittorrentClosed
+    $applySpeed = $canEnable -and (Read-SpeedChoice)
 
     # 2. Download
     Write-Step "Downloading the theme from github.com/$Repo"
@@ -118,12 +164,24 @@
         }
         $lines = Set-IniValue $lines 'Preferences' 'General\UseCustomUITheme' 'true'
         $lines = Set-IniValue $lines 'Preferences' 'General\CustomUIThemePath' $configPath
+        if ($applySpeed) {
+            Write-Step 'Applying the fast-download settings'
+            foreach ($section in $SpeedSettings.Keys) {
+                foreach ($key in $SpeedSettings[$section].Keys) {
+                    $lines = Set-IniValue $lines $section $key $SpeedSettings[$section][$key]
+                }
+            }
+        }
         $tmp = "$IniPath.tmp"
         [IO.File]::WriteAllLines($tmp, $lines, $Utf8)   # write a temp file first so a crash can't leave a half-written ini
         Move-Item -LiteralPath $tmp -Destination $IniPath -Force
         Write-Host ''
         Write-Host 'Done. Start qBittorrent to see the Rice Mono theme.' -ForegroundColor Green
     } else {
+        if ($applySpeed) {
+            Write-Host 'qBittorrent was started again before the settings were written, so the fast-download' -ForegroundColor Yellow
+            Write-Host 'settings were not applied. Exit qBittorrent and run the installer again for them.' -ForegroundColor Yellow
+        }
         Write-Host ''
         Write-Host 'Theme files are installed but not switched on yet. To switch on:' -ForegroundColor Yellow
         Write-Host "  qBittorrent > Tools > Options > Behavior > Use custom UI theme > $configPath"
